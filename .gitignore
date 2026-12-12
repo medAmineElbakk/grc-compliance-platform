@@ -1,0 +1,20 @@
+# Secrets et identifiants
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+
+# Fichiers de base de données
+*.db
+*.sqlite3

@@ -1,0 +1,89 @@
+name: grc-platform
+
+services:
+
+  # Base de données PostgreSQL
+  database:
+    image: postgres:16-alpine
+    container_name: grc-database
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    # Persistance des données
+    volumes:
+      - grc-data:/var/lib/postgresql/data
+
+    networks:
+      - grc-network
+
+    # Vérification de la disponibilité de PostgreSQL
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API et moteur de conformité
+  backend:
+    build: ./backend
+    image: grc-backend:0.1
+    container_name: grc-backend
+    restart: unless-stopped
+
+    environment:
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+    # Accès en lecture seule aux configurations
+    volumes:
+      - ./config:/app/config:ro
+      - ./policies:/app/policies:ro
+
+    networks:
+      - grc-network
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Dashboard Streamlit
+  frontend:
+    build: ./frontend
+    image: grc-frontend:0.1
+    container_name: grc-frontend
+    restart: unless-stopped
+
+    environment:
+      API_URL: http://backend:8000
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    networks:
+      - grc-network
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+# Réseau Docker privé
+networks:
+  grc-network:
+    driver: bridge
+
+# Volume de stockage persistant
+volumes:
+  grc-data:
