@@ -1,5 +1,37 @@
 name: grc-platform
 
+# Un serveur de blockchain (nœud Hyperledger Besu) par partie
+x-noeud: &noeud
+  image: hyperledger/besu:26.12.1
+  restart: unless-stopped
+  user: "1000:1000"
+  command:
+    - --data-path=/donnees
+    - --genesis-file=/public/genesis.json
+    - --static-nodes-file=/public/serveurs.json
+    - --node-private-key-file=/cle/noeud.key
+    - --discovery-enabled=false
+    - --sync-mode=FULL
+    - --min-gas-price=0
+    - --rpc-http-enabled=true
+    - --rpc-http-host=0.0.0.0
+    - --rpc-http-api=ETH,NET,WEB3
+    - --host-allowlist=*
+    - --logging=WARN
+  depends_on:
+    chain-init:
+      condition: service_completed_successfully
+
+# Service de signature du client et du RSSI : chacun a sa clé et son nœud
+x-partie: &partie
+  build: ./backend
+  image: grc-backend:0.3
+  restart: unless-stopped
+  command: ["uvicorn", "app.blockchain.partie:depuis_environnement", "--factory", "--host", "0.0.0.0", "--port", "8100", "--log-level", "warning"]
+  depends_on:
+    chain-init:
+      condition: service_completed_successfully
+
 services:
 
   # Base de données PostgreSQL
@@ -27,10 +59,97 @@ services:
       timeout: 5s
       retries: 5
 
+  # Blockchain : clés et bloc de départ, créés une seule fois
+  chain-init:
+    build: ./backend
+    image: grc-backend:0.3
+    container_name: grc-chain-init
+    user: root
+    network_mode: none
+    command: ["python", "-m", "app.blockchain.init", "/chain"]
+    environment:
+      HOTE_AUDITEUR: 10.77.77.11
+      HOTE_CLIENT: 10.77.77.12
+      HOTE_RSSI: 10.77.77.13
+    volumes:
+      - chain-public:/chain/public
+      - cle-auditeur:/chain/auditeur
+      - cle-client:/chain/client
+      - cle-rssi:/chain/rssi
+      - noeud-auditeur:/chain/noeud-auditeur
+      - noeud-client:/chain/noeud-client
+      - noeud-rssi:/chain/noeud-rssi
+
+  chain-auditeur:
+    <<: *noeud
+    container_name: grc-chain-auditeur
+    environment:
+      BESU_OPTS: -Xmx384m
+      BESU_P2P_HOST: 10.77.77.11
+    volumes:
+      - chain-public:/public:ro
+      - cle-auditeur:/cle:ro
+      - noeud-auditeur:/donnees
+    networks:
+      grc-chain:
+        ipv4_address: 10.77.77.11
+
+  chain-client:
+    <<: *noeud
+    container_name: grc-chain-client
+    environment:
+      BESU_OPTS: -Xmx384m
+      BESU_P2P_HOST: 10.77.77.12
+    volumes:
+      - chain-public:/public:ro
+      - cle-client:/cle:ro
+      - noeud-client:/donnees
+    networks:
+      grc-chain:
+        ipv4_address: 10.77.77.12
+
+  chain-rssi:
+    <<: *noeud
+    container_name: grc-chain-rssi
+    environment:
+      BESU_OPTS: -Xmx384m
+      BESU_P2P_HOST: 10.77.77.13
+    volumes:
+      - chain-public:/public:ro
+      - cle-rssi:/cle:ro
+      - noeud-rssi:/donnees
+    networks:
+      grc-chain:
+        ipv4_address: 10.77.77.13
+
+  partie-client:
+    <<: *partie
+    container_name: grc-partie-client
+    environment:
+      PARTIE: client
+      GRC_CHAIN_RPC: http://chain-client:8545
+      CODE_ACCES: ${GRC_CLIENT_CODE:?GRC_CLIENT_CODE manquant dans .env}
+    volumes:
+      - chain-public:/chain/public:ro
+      - cle-client:/chain/cle:ro
+    networks: [grc-network, grc-chain]
+
+  partie-rssi:
+    <<: *partie
+    container_name: grc-partie-rssi
+    environment:
+      PARTIE: rssi
+      GRC_CHAIN_RPC: http://chain-rssi:8545
+      CODE_ACCES: ${GRC_RSSI_CODE:?GRC_RSSI_CODE manquant dans .env}
+    volumes:
+      - chain-public:/chain/public:ro
+      - cle-rssi:/chain/cle:ro
+    networks: [grc-network, grc-chain]
+
   # API et moteur de conformité
   backend:
     build: ./backend
-    image: grc-backend:0.1
+    image: grc-backend:0.3
     container_name: grc-backend
     restart: unless-stopped
 
@@ -40,34 +159,55 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Jetons d'API par rôle (RBAC) : obligatoires, définis dans .env
+      GRC_ADMIN_TOKEN: ${GRC_ADMIN_TOKEN:?GRC_ADMIN_TOKEN manquant dans .env}
+      GRC_AUDITOR_TOKEN: ${GRC_AUDITOR_TOKEN:?GRC_AUDITOR_TOKEN manquant dans .env}
+      GRC_VIEWER_TOKEN: ${GRC_VIEWER_TOKEN:?GRC_VIEWER_TOKEN manquant dans .env}
+      # Mots de passe du client (lecture) et du RSSI (lecture et modification)
+      GRC_CLIENT_CODE: ${GRC_CLIENT_CODE:?GRC_CLIENT_CODE manquant dans .env}
+      GRC_RSSI_CODE: ${GRC_RSSI_CODE:?GRC_RSSI_CODE manquant dans .env}
+      GRC_LOG_LEVEL: ${GRC_LOG_LEVEL:-INFO}
+      # 1 : chaque contrôle avance d'une étape du scénario config/demo.yaml (réglages simulés)
+      GRC_DEMO: ${GRC_DEMO:-0}
+      # Blockchain : la plateforme ne possède que la clé de l'auditeur
+      GRC_CHAIN_RPC: http://chain-auditeur:8545
 
     # Accès en lecture seule aux configurations
     volumes:
       - ./config:/app/config:ro
       - ./policies:/app/policies:ro
+      - chain-public:/chain/public:ro
+      - cle-auditeur:/chain/cle:ro
 
     networks:
       - grc-network
+      - grc-chain
 
     depends_on:
       database:
         condition: service_healthy
+      chain-init:
+        condition: service_completed_successfully
 
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
 
   # Dashboard Streamlit
   frontend:
     build: ./frontend
-    image: grc-frontend:0.1
+    image: grc-frontend:0.3
     container_name: grc-frontend
     restart: unless-stopped
 
     environment:
       API_URL: http://backend:8000
+      CLIENT_URL: http://partie-client:8100
+      RSSI_URL: http://partie-rssi:8100
+      # Aucun mot de passe ici : chaque personne saisit le sien sur la page de connexion
 
     ports:
       - "127.0.0.1:8501:8501"
@@ -79,11 +219,25 @@ services:
       backend:
         condition: service_healthy
 
-# Réseau Docker privé
+# Réseaux Docker privés
 networks:
   grc-network:
     driver: bridge
+  # Réseau de la blockchain : adresses fixes pour que les serveurs se retrouvent
+  grc-chain:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.77.77.0/24
 
 # Volume de stockage persistant
 volumes:
   grc-data:
+  chain-public:
+  cle-auditeur:
+  cle-client:
+  cle-rssi:
+  noeud-auditeur:
+  noeud-client:
+  noeud-rssi:

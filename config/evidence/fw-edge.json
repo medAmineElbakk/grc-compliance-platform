@@ -1,0 +1,14 @@
+{
+  "_meta": {"collector": "export pfSense normalisé", "collected_at": "2026-12-14T09:05:00Z", "lab": true},
+  "vendor": "pfSense",
+  "firmware": {"version": "2.7.0", "update_available": true},
+  "default_inbound_policy": "deny",
+  "rules": [
+    {"id": 1, "interface": "wan", "source": "any", "destination": "10.0.10.20", "port": "443", "action": "allow", "enabled": true, "description": "Portail patient"},
+    {"id": 2, "interface": "wan", "source": "any", "destination": "10.0.10.30", "port": "3389", "action": "allow", "enabled": true, "description": "RDP prestataire (temporaire)"},
+    {"id": 3, "interface": "lan", "source": "any", "destination": "any", "port": "any", "action": "allow", "enabled": false, "description": "Ancienne règle de test"},
+    {"id": 4, "interface": "lan", "source": "10.0.20.0/24", "destination": "10.0.30.5", "port": "5432", "action": "allow", "enabled": true, "description": "App -> base patients"}
+  ],
+  "management": {"https_only": true, "wan_access": false, "ssh_enabled": true},
+  "logging": {"enabled": true, "remote_syslog": true}
+}

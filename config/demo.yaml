@@ -1,0 +1,34 @@
+# Scénario du mode démonstration (GRC_DEMO=1 dans .env).
+#
+# Chaque nouveau contrôle passe à l'étape suivante, puis revient au départ après la dernière.
+# Les changements s'ajoutent aux étapes précédentes. Ils sont appliqués en mémoire aux
+# preuves lues : les fichiers de config/evidence/ ne sont pas modifiés.
+# Les verdicts et la note restent calculés par le vrai moteur.
+#
+# IAM-006 (double authentification) reste volontairement non corrigée : les scripts
+# demo/falsifier.cmd et demo/retablir.cmd s'en servent.
+
+etapes:
+  - titre: "Situation de départ"
+
+  - titre: "Les mots de passe sont renforcés"
+    changements:
+      ad-corp: {password_policy.min_length: 14, password_policy.lockout_threshold: 5}
+
+  - titre: "La base des patients est mieux protégée"
+    changements:
+      db-patients: {tls.enforced: true, audit_logging.enabled: true}
+
+  - titre: "Une erreur ouvre la base des patients à Internet"
+    changements:
+      db-patients: {public_network_access: true}
+
+  - titre: "L'erreur est réparée et le pare-feu est corrigé"
+    changements:
+      db-patients: {public_network_access: false}
+      fw-edge: {rules.1.enabled: false, firmware.update_available: false}
+
+  - titre: "Le serveur web et la surveillance sont mis à niveau"
+    changements:
+      srv-web01: {updates.security_pending: 0, auditd.enabled: true, disk_encryption: true}
+      siem-wazuh: {log_sources.database: true, retention_days: 365}

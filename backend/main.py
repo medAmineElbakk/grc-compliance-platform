@@ -1,25 +1,5 @@
-from fastapi import FastAPI
+"""Point d'entrée ASGI : uvicorn main:app"""
 
-# Initialisation de l'API
-app = FastAPI(
-    title="GRC Platform API",
-    description="Automated Governance, Risk and Compliance Platform",
-    version="0.1.0"
-)
+from app.api import create_app
 
-
-# Route principale
-@app.get("/")
-def root():
-    return {
-        "message": "GRC Platform API"
-    }
-
-
-# Vérification de l'état du service
-@app.get("/health")
-def health_check():
-    return {
-        "service": "grc-backend",
-        "status": "healthy"
-    }
+app = create_app()

@@ -1,0 +1,117 @@
+# Contrôles Active Directory / IAM.
+# Preuve attendue : export JSON produit par collectors/windows/Collect-ADEvidence.ps1
+
+controls:
+  - id: IAM-001
+    title: "Longueur minimale des mots de passe"
+    objective: "Rendre les mots de passe résistants aux attaques par force brute."
+    applies_to: [active_directory]
+    check: {path: password_policy.min_length, operator: gte, value: 12}
+    severity: high
+    remediation: "Fixer la longueur minimale à 12 caractères (GPO Default Domain Policy ou FGPP)."
+    references:
+      iso27001: ["A.5.17"]
+      nist_csf: ["PR.AA-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.308(a)(5)(ii)(D)"]
+
+  - id: IAM-002
+    title: "Complexité des mots de passe activée"
+    objective: "Empêcher les mots de passe triviaux."
+    applies_to: [active_directory]
+    check: {path: password_policy.complexity_enabled, operator: is_true}
+    severity: medium
+    remediation: "Activer « Le mot de passe doit respecter des exigences de complexité »."
+    references:
+      iso27001: ["A.5.17"]
+      nist_csf: ["PR.AA-01"]
+      hipaa: ["164.308(a)(5)(ii)(D)"]
+
+  - id: IAM-003
+    title: "Verrouillage des comptes après échecs répétés"
+    objective: "Limiter les attaques par devinette de mot de passe."
+    applies_to: [active_directory]
+    check:
+      all:
+        - {path: password_policy.lockout_threshold, operator: gte, value: 1}
+        - {path: password_policy.lockout_threshold, operator: lte, value: 10}
+    severity: high
+    remediation: "Définir un seuil de verrouillage de 1 à 10 tentatives (0 désactive le verrouillage) ; 5 à 10 limite les blocages accidentels."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+      hipaa: ["164.308(a)(5)(ii)(C)"]
+
+  - id: IAM-004
+    title: "Nombre limité d'administrateurs du domaine"
+    objective: "Réduire la surface d'attaque des comptes à privilèges."
+    applies_to: [active_directory]
+    check: {path: privileged_groups.domain_admins_count, operator: lte, value: 5}
+    severity: high
+    remediation: "Retirer les membres non indispensables du groupe Domain Admins ; déléguer finement."
+    references:
+      iso27001: ["A.8.2", "A.5.18"]
+      nist_csf: ["PR.AA-05"]
+      law_09_08: ["Art. 23"]
+      law_05_20: ["Gestion des accès privilégiés"]
+      hipaa: ["164.312(a)(1)"]
+
+  - id: IAM-005
+    title: "Absence de comptes actifs inutilisés depuis 90 jours"
+    objective: "Supprimer les comptes dormants exploitables par un attaquant."
+    applies_to: [active_directory]
+    check: {path: accounts.inactive_enabled_90d, operator: eq, value: 0}
+    severity: medium
+    remediation: "Désactiver puis supprimer les comptes sans connexion depuis 90 jours (revue des accès)."
+    references:
+      iso27001: ["A.5.18"]
+      nist_csf: ["PR.AA-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.308(a)(4)"]
+
+  - id: IAM-006
+    title: "MFA sur tous les comptes à privilèges"
+    objective: "Protéger les comptes administrateurs contre le vol d'identifiants."
+    applies_to: [active_directory]
+    check: {path: accounts.privileged_without_mfa, operator: eq, value: 0}
+    severity: critical
+    remediation: "Imposer l'authentification multifacteur pour chaque compte privilégié."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+      law_05_20: ["Authentification forte"]
+      hipaa: ["164.312(d)"]
+
+  - id: IAM-007
+    title: "Rotation du mot de passe du compte krbtgt"
+    objective: "Limiter la durée d'exploitation d'un « golden ticket » Kerberos."
+    applies_to: [active_directory]
+    check: {path: krbtgt_password_age_days, operator: lte, value: 180}
+    severity: medium
+    remediation: "Renouveler le mot de passe krbtgt deux fois (script officiel Microsoft) au moins tous les 180 jours."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-01"]
+
+  - id: IAM-008
+    title: "Compte Invité désactivé"
+    objective: "Empêcher l'accès anonyme au domaine."
+    applies_to: [active_directory]
+    check: {path: guest_account_enabled, operator: is_false}
+    severity: medium
+    remediation: "Désactiver le compte Guest du domaine."
+    references:
+      iso27001: ["A.5.15"]
+      nist_csf: ["PR.AA-05"]
+      hipaa: ["164.312(a)(2)(i)"]
+
+  - id: IAM-009
+    title: "Pas de mot de passe sans expiration"
+    objective: "Éviter les comptes aux identifiants jamais renouvelés."
+    applies_to: [active_directory]
+    check: {path: accounts.password_never_expires, operator: eq, value: 0}
+    severity: low
+    remediation: "Retirer l'option PasswordNeverExpires ; utiliser des gMSA pour les comptes de service."
+    references:
+      iso27001: ["A.5.17"]
+      nist_csf: ["PR.AA-01"]

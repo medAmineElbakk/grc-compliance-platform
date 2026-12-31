@@ -1,0 +1,10 @@
+{
+  "_meta": {"collector": "API Wazuh (lecture seule)", "collected_at": "2026-12-14T09:10:00Z", "lab": true},
+  "product": "Wazuh",
+  "version": "4.9.0",
+  "log_sources": {"active_directory": true, "firewall": true, "linux_servers": true, "windows_servers": true, "database": false},
+  "retention_days": 90,
+  "alerting_enabled": true,
+  "agents": {"total": 12, "disconnected": 2},
+  "last_rule_update_days": 12
+}

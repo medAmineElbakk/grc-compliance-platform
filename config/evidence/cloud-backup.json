@@ -1,0 +1,8 @@
+{
+  "_meta": {"collector": "export normalisé (rôle d'audit en lecture seule)", "collected_at": "2026-12-14T09:30:00Z", "lab": true},
+  "provider": "AWS",
+  "root": {"mfa_enabled": true, "access_keys": 0},
+  "iam": {"users_without_mfa": 1, "access_keys_older_90d": 3},
+  "storage": {"public_buckets": 0, "buckets_unencrypted": 0, "versioning_disabled": 1},
+  "logging": {"audit_trail_enabled": true, "multi_region": true}
+}

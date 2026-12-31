@@ -1,0 +1,12 @@
+{
+  "_meta": {"collector": "Collect-WindowsEvidence.ps1", "collected_at": "2026-12-14T09:20:00Z", "lab": true},
+  "hostname": "DC01",
+  "os": {"name": "Windows Server 2022 Standard", "build": "20348", "eol": false},
+  "updates": {"missing_critical": 0, "last_update_days": 9},
+  "firewall": {"domain": true, "private": true, "public": true},
+  "defender": {"enabled": true, "realtime": true, "signatures_age_days": 1},
+  "smb1_enabled": false,
+  "rdp": {"enabled": true, "nla_required": true},
+  "bitlocker": {"system_drive_encrypted": true},
+  "audit_policy": {"logon_events": true, "account_management": true, "privilege_use": false}
+}

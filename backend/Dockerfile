@@ -24,5 +24,5 @@ USER appuser
 # Port de l'API
 EXPOSE 8000
 
-# Démarrer le serveur FastAPI
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Appliquer les migrations de la base puis démarrer l'API
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port 8000"]

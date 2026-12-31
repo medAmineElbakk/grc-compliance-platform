@@ -1,0 +1,60 @@
+# Contrôles SIEM / journalisation et détection.
+
+controls:
+  - id: LOG-001
+    title: "Rétention des journaux d'au moins 12 mois"
+    objective: "Permettre les investigations a posteriori."
+    applies_to: [siem]
+    check: {path: retention_days, operator: gte, value: 365}
+    severity: medium
+    remediation: "Porter la rétention à 365 jours minimum (stockage chaud ou archivé)."
+    references:
+      iso27001: ["A.8.15"]
+      nist_csf: ["PR.PS-04"]
+      law_05_20: ["Journalisation"]
+
+  - id: LOG-002
+    title: "Alertes de sécurité activées"
+    objective: "Être notifié rapidement d'un événement de sécurité."
+    applies_to: [siem]
+    check: {path: alerting_enabled, operator: is_true}
+    severity: high
+    remediation: "Activer et router les alertes vers l'équipe SOC (e-mail, ticket, messagerie)."
+    references:
+      iso27001: ["A.8.16"]
+      nist_csf: ["DE.AE-03", "DE.CM-01"]
+      hipaa: ["164.308(a)(1)(ii)(D)"]
+
+  - id: LOG-003
+    title: "Toutes les sources critiques sont collectées"
+    objective: "Ne pas laisser d'angle mort dans la détection."
+    applies_to: [siem]
+    check: {path: log_sources, operator: all_true}
+    severity: high
+    remediation: "Connecter au SIEM chaque source marquée « false » dans la preuve."
+    references:
+      iso27001: ["A.8.15", "A.8.16"]
+      nist_csf: ["DE.CM-01", "DE.CM-09"]
+      hipaa: ["164.312(b)"]
+
+  - id: LOG-004
+    title: "Aucun agent de collecte déconnecté"
+    objective: "Garantir la continuité de la collecte."
+    applies_to: [siem]
+    check: {path: agents.disconnected, operator: eq, value: 0}
+    severity: medium
+    remediation: "Rétablir les agents déconnectés ou retirer les machines décommissionnées."
+    references:
+      iso27001: ["A.8.16"]
+      nist_csf: ["DE.CM-09"]
+
+  - id: LOG-005
+    title: "Règles de détection mises à jour depuis moins de 30 jours"
+    objective: "Détecter les menaces récentes."
+    applies_to: [siem]
+    check: {path: last_rule_update_days, operator: lte, value: 30}
+    severity: low
+    remediation: "Mettre à jour le jeu de règles (règles éditeur, Sigma)."
+    references:
+      iso27001: ["A.8.16"]
+      nist_csf: ["DE.AE-03"]

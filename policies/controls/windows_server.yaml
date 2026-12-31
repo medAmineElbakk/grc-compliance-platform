@@ -1,0 +1,114 @@
+# Contrôles serveurs Windows.
+# Preuve attendue : export JSON produit par collectors/windows/Collect-WindowsEvidence.ps1
+
+controls:
+  - id: SYS-W01
+    title: "Aucune mise à jour critique manquante"
+    objective: "Corriger les vulnérabilités connues."
+    applies_to: [windows_server]
+    check: {path: updates.missing_critical, operator: eq, value: 0}
+    severity: high
+    remediation: "Installer les mises à jour via WSUS/Intune ; suivre le Patch Tuesday."
+    references:
+      iso27001: ["A.8.8"]
+      nist_csf: ["PR.PS-02", "ID.RA-01"]
+      law_05_20: ["Gestion des vulnérabilités"]
+
+  - id: SYS-W02
+    title: "Pare-feu Windows actif sur tous les profils"
+    objective: "Filtrer les flux au niveau de l'hôte."
+    applies_to: [windows_server]
+    check: {path: firewall, operator: all_true}
+    severity: high
+    remediation: "Activer le pare-feu sur les profils Domaine, Privé et Public (GPO)."
+    references:
+      iso27001: ["A.8.20"]
+      nist_csf: ["PR.IR-01"]
+
+  - id: SYS-W03
+    title: "Antimalware avec protection en temps réel"
+    objective: "Bloquer les logiciels malveillants."
+    applies_to: [windows_server]
+    check: {path: defender.realtime, operator: is_true}
+    severity: high
+    remediation: "Activer la protection en temps réel de Microsoft Defender (ou de l'EDR)."
+    references:
+      iso27001: ["A.8.7"]
+      nist_csf: ["DE.CM-09"]
+      hipaa: ["164.308(a)(5)(ii)(B)"]
+
+  - id: SYS-W04
+    title: "Signatures antimalware de moins de 7 jours"
+    objective: "Détecter les menaces récentes."
+    applies_to: [windows_server]
+    check: {path: defender.signatures_age_days, operator: lte, value: 7}
+    severity: medium
+    remediation: "Vérifier la mise à jour automatique des signatures."
+    references:
+      iso27001: ["A.8.7"]
+      nist_csf: ["DE.CM-09"]
+
+  - id: SYS-W05
+    title: "SMBv1 désactivé"
+    objective: "Supprimer un protocole obsolète exploité par des vers (ex. WannaCry)."
+    applies_to: [windows_server]
+    check: {path: smb1_enabled, operator: is_false}
+    severity: high
+    remediation: "Désactiver SMBv1 : Set-SmbServerConfiguration -EnableSMB1Protocol $false."
+    references:
+      iso27001: ["A.8.9"]
+      nist_csf: ["PR.PS-01"]
+
+  - id: SYS-W06
+    title: "RDP protégé par NLA (ou désactivé)"
+    objective: "Exiger l'authentification avant l'ouverture d'une session RDP."
+    applies_to: [windows_server]
+    check:
+      any:
+        - {path: rdp.enabled, operator: is_false}
+        - {path: rdp.nla_required, operator: is_true}
+    severity: medium
+    remediation: "Activer Network Level Authentication pour les connexions Bureau à distance."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+
+  - id: SYS-W07
+    title: "Stratégie d'audit complète"
+    objective: "Tracer connexions, gestion des comptes et usage des privilèges."
+    applies_to: [windows_server]
+    check: {path: audit_policy, operator: all_true}
+    severity: medium
+    remediation: "Activer les catégories d'audit avancé manquantes (GPO)."
+    references:
+      iso27001: ["A.8.15"]
+      nist_csf: ["PR.PS-04"]
+      hipaa: ["164.312(b)"]
+
+  - id: SYS-W08
+    title: "Chiffrement BitLocker (données sensibles)"
+    objective: "Protéger les données personnelles ou de santé au repos."
+    applies_to: [windows_server]
+    when:
+      any:
+        - {path: data_classes, operator: contains, value: personal}
+        - {path: data_classes, operator: contains, value: health}
+    check: {path: bitlocker.system_drive_encrypted, operator: is_true}
+    severity: high
+    remediation: "Activer BitLocker avec TPM et sauvegarder la clé de récupération dans AD."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(a)(2)(iv)"]
+
+  - id: SYS-W09
+    title: "Système d'exploitation encore supporté"
+    objective: "Ne pas exploiter de système sans correctifs de sécurité."
+    applies_to: [windows_server]
+    check: {path: os.eol, operator: is_false}
+    severity: critical
+    remediation: "Migrer vers une version de Windows Server supportée."
+    references:
+      iso27001: ["A.8.8"]
+      nist_csf: ["PR.PS-02"]

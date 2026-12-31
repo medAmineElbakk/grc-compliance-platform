@@ -1,0 +1,12 @@
+{
+  "_meta": {"collector": "collect_linux_evidence.sh", "collected_at": "2026-12-14T09:15:00Z", "lab": true},
+  "hostname": "web01",
+  "os": {"name": "Ubuntu", "version": "22.04", "eol": false},
+  "updates": {"security_pending": 7, "last_update_days": 41},
+  "ssh": {"permit_root_login": "no", "password_authentication": true},
+  "firewall": {"enabled": true, "tool": "ufw"},
+  "auditd": {"enabled": false},
+  "time_sync": {"enabled": true},
+  "users": {"uid0_accounts": ["root"], "empty_password_accounts": 0},
+  "disk_encryption": false
+}

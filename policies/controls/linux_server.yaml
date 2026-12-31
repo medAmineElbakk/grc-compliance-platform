@@ -1,0 +1,123 @@
+# Contrôles serveurs Linux.
+# Preuve attendue : export JSON produit par collectors/linux/collect_linux_evidence.sh
+
+controls:
+  - id: SYS-L01
+    title: "Connexion SSH root interdite"
+    objective: "Imposer l'usage de comptes nominatifs."
+    applies_to: [linux_server]
+    check: {path: ssh.permit_root_login, operator: eq, value: "no"}
+    severity: high
+    remediation: "Mettre « PermitRootLogin no » dans /etc/ssh/sshd_config puis recharger sshd."
+    references:
+      iso27001: ["A.8.2", "A.8.5"]
+      nist_csf: ["PR.AA-05"]
+      hipaa: ["164.312(a)(2)(i)"]
+
+  - id: SYS-L02
+    title: "Authentification SSH par mot de passe désactivée"
+    objective: "Privilégier les clés et bloquer la force brute SSH."
+    applies_to: [linux_server]
+    check: {path: ssh.password_authentication, operator: is_false}
+    severity: medium
+    remediation: "Mettre « PasswordAuthentication no » après déploiement des clés."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+
+  - id: SYS-L03
+    title: "Aucune mise à jour de sécurité en attente"
+    objective: "Corriger rapidement les vulnérabilités connues."
+    applies_to: [linux_server]
+    check: {path: updates.security_pending, operator: eq, value: 0}
+    severity: high
+    remediation: "Appliquer les mises à jour de sécurité (apt/dnf) ; activer unattended-upgrades."
+    references:
+      iso27001: ["A.8.8"]
+      nist_csf: ["PR.PS-02", "ID.RA-01"]
+      law_05_20: ["Gestion des vulnérabilités"]
+
+  - id: SYS-L04
+    title: "Système d'exploitation encore supporté"
+    objective: "Ne pas exploiter de système sans correctifs de sécurité."
+    applies_to: [linux_server]
+    check: {path: os.eol, operator: is_false}
+    severity: critical
+    remediation: "Migrer vers une version supportée de la distribution."
+    references:
+      iso27001: ["A.8.8"]
+      nist_csf: ["PR.PS-02"]
+
+  - id: SYS-L05
+    title: "Pare-feu local actif"
+    objective: "Filtrer les flux au niveau de l'hôte."
+    applies_to: [linux_server]
+    check: {path: firewall.enabled, operator: is_true}
+    severity: high
+    remediation: "Activer ufw/firewalld/nftables avec une politique entrante restrictive."
+    references:
+      iso27001: ["A.8.20"]
+      nist_csf: ["PR.IR-01"]
+
+  - id: SYS-L06
+    title: "Audit système (auditd) actif"
+    objective: "Tracer les actions sensibles sur l'hôte."
+    applies_to: [linux_server]
+    check: {path: auditd.enabled, operator: is_true}
+    severity: medium
+    remediation: "Installer et activer auditd avec des règles sur les fichiers et commandes sensibles."
+    references:
+      iso27001: ["A.8.15"]
+      nist_csf: ["PR.PS-04"]
+      hipaa: ["164.312(b)"]
+
+  - id: SYS-L07
+    title: "Synchronisation horaire active"
+    objective: "Disposer d'horodatages fiables pour corréler les journaux."
+    applies_to: [linux_server]
+    check: {path: time_sync.enabled, operator: is_true}
+    severity: low
+    remediation: "Activer chrony ou systemd-timesyncd."
+    references:
+      iso27001: ["A.8.17"]
+      nist_csf: ["PR.PS-04"]
+
+  - id: SYS-L08
+    title: "Un seul compte UID 0"
+    objective: "Détecter les comptes root cachés."
+    applies_to: [linux_server]
+    check: {path: users.uid0_accounts, operator: count_lte, value: 1}
+    severity: high
+    remediation: "Supprimer ou corriger tout compte autre que root ayant l'UID 0."
+    references:
+      iso27001: ["A.8.2"]
+      nist_csf: ["PR.AA-05"]
+
+  - id: SYS-L09
+    title: "Aucun compte sans mot de passe"
+    objective: "Empêcher les connexions sans authentification."
+    applies_to: [linux_server]
+    check: {path: users.empty_password_accounts, operator: eq, value: 0}
+    severity: critical
+    remediation: "Verrouiller (passwd -l) ou définir un mot de passe pour ces comptes."
+    references:
+      iso27001: ["A.5.17"]
+      nist_csf: ["PR.AA-01"]
+      hipaa: ["164.312(d)"]
+
+  - id: SYS-L10
+    title: "Chiffrement du disque (données sensibles)"
+    objective: "Protéger les données personnelles ou de santé au repos."
+    applies_to: [linux_server]
+    when:
+      any:
+        - {path: data_classes, operator: contains, value: personal}
+        - {path: data_classes, operator: contains, value: health}
+    check: {path: disk_encryption, operator: is_true}
+    severity: high
+    remediation: "Chiffrer les volumes de données (LUKS) et gérer les clés hors du serveur."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(a)(2)(iv)"]

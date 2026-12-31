@@ -1,0 +1,17 @@
+{
+  "_meta": {"collector": "connecteur web (export)", "collected_at": "2026-12-14T09:35:00Z", "lab": true},
+  "url": "https://portail.lab.local",
+  "https": true,
+  "http_redirects_to_https": true,
+  "status_code": 200,
+  "tls": {"version": "TLSv1.3", "certificate_days_remaining": 62},
+  "headers": {
+    "strict_transport_security": true,
+    "content_security_policy": false,
+    "x_content_type_options": true,
+    "x_frame_options": true,
+    "referrer_policy": false
+  },
+  "server_banner_disclosed": true,
+  "cookies": {"count": 2, "all_secure": true, "all_httponly": false}
+}

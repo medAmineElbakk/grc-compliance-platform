@@ -1,0 +1,91 @@
+# Contrôles pare-feu / sécurité réseau.
+# Preuve attendue : export JSON normalisé de la configuration (voir docs/evidence-format.md).
+
+controls:
+  - id: NET-001
+    title: "Politique entrante par défaut : refus"
+    objective: "Tout flux entrant non explicitement autorisé doit être bloqué."
+    applies_to: [firewall]
+    check: {path: default_inbound_policy, operator: eq, value: deny}
+    severity: critical
+    remediation: "Configurer une règle finale « deny any » sur les interfaces externes."
+    references:
+      iso27001: ["A.8.20", "A.8.22"]
+      nist_csf: ["PR.IR-01"]
+      law_05_20: ["Sécurité des réseaux"]
+      hipaa: ["164.312(e)(1)"]
+
+  - id: NET-002
+    title: "Aucune règle « any-any » autorisée"
+    objective: "Éviter les règles trop permissives qui annulent le filtrage."
+    applies_to: [firewall]
+    check:
+      path: rules
+      operator: none_match
+      where: {source: any, destination: any, action: allow, enabled: true}
+    severity: critical
+    remediation: "Remplacer les règles any/any par des règles limitées aux sources, destinations et ports nécessaires."
+    references:
+      iso27001: ["A.8.20"]
+      nist_csf: ["PR.IR-01"]
+      law_05_20: ["Sécurité des réseaux"]
+
+  - id: NET-003
+    title: "Services sensibles non exposés à Internet"
+    objective: "Ne pas exposer Telnet, FTP, RDP ou SMB depuis n'importe quelle source."
+    applies_to: [firewall]
+    check:
+      path: rules
+      operator: none_match
+      where: {source: any, port: {covers: [21, 23, 445, 3389]}, action: allow, enabled: true}
+    severity: high
+    remediation: "Fermer ces ports ou les restreindre à un VPN / bastion."
+    references:
+      iso27001: ["A.8.20", "A.8.21"]
+      nist_csf: ["PR.IR-01"]
+
+  - id: NET-004
+    title: "Administration inaccessible depuis l'interface WAN"
+    objective: "Réserver l'administration du pare-feu au réseau de gestion."
+    applies_to: [firewall]
+    check: {path: management.wan_access, operator: is_false}
+    severity: high
+    remediation: "Désactiver l'accès d'administration WAN ; passer par un réseau ou VPN d'administration."
+    references:
+      iso27001: ["A.8.2", "A.8.20"]
+      nist_csf: ["PR.AA-05"]
+
+  - id: NET-005
+    title: "Interface d'administration en HTTPS uniquement"
+    objective: "Chiffrer les sessions d'administration."
+    applies_to: [firewall]
+    check: {path: management.https_only, operator: is_true}
+    severity: medium
+    remediation: "Désactiver HTTP sur l'interface web d'administration."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-02"]
+
+  - id: NET-006
+    title: "Journaux du pare-feu envoyés à un serveur distant"
+    objective: "Conserver les traces hors de l'équipement surveillé."
+    applies_to: [firewall]
+    check: {path: logging.remote_syslog, operator: is_true}
+    severity: medium
+    remediation: "Configurer l'envoi syslog vers le SIEM."
+    references:
+      iso27001: ["A.8.15"]
+      nist_csf: ["PR.PS-04", "DE.CM-01"]
+      law_05_20: ["Journalisation"]
+      hipaa: ["164.312(b)"]
+
+  - id: NET-007
+    title: "Micrologiciel à jour"
+    objective: "Corriger les vulnérabilités connues de l'équipement."
+    applies_to: [firewall]
+    check: {path: firmware.update_available, operator: is_false}
+    severity: high
+    remediation: "Planifier la mise à jour du micrologiciel lors d'une fenêtre de maintenance."
+    references:
+      iso27001: ["A.8.8"]
+      nist_csf: ["PR.PS-02", "ID.RA-01"]

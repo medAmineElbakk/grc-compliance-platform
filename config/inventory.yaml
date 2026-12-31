@@ -1,0 +1,111 @@
+# Inventaire des actifs audités par la plateforme GRC.
+#
+# - Aucun actif n'est obligatoire : une liste vide est valide.
+# - "enabled: false" exclut un actif sans le supprimer.
+# - Aucun secret ici : utiliser des références "<nom>_env" vers des variables
+#   d'environnement (ex. "token_env: SIEM_API_TOKEN").
+# - Connecteur "file" : export JSON/YAML (dossier config/evidence/) produit par
+#   les collecteurs en lecture seule du dossier collectors/.
+# - Connecteur "web" : vérification HTTP(S) en direct de l'URL.
+#
+# Les données ci-dessous décrivent un laboratoire de démonstration fictif.
+
+version: 1
+
+organization:
+  name: "Lab GRC - Démo"
+  sector: "santé"
+  country: "MA"
+  # Référentiels retenus ; liste vide = tous les référentiels du catalogue.
+  frameworks: [iso27001, iso27005, nist_csf, law_09_08, law_05_20, hipaa]
+
+assets:
+  - id: ad-corp
+    name: "Active Directory corp.lab"
+    type: active_directory
+    criticality: critical
+    owner: "Équipe IAM"
+    data_classes: [personal]
+    source:
+      connector: file
+      path: ad-corp.json
+
+  - id: fw-edge
+    name: "Pare-feu périmétrique"
+    type: firewall
+    criticality: critical
+    owner: "Équipe réseau"
+    source:
+      connector: file
+      path: fw-edge.json
+
+  - id: siem-wazuh
+    name: "SIEM Wazuh"
+    type: siem
+    criticality: high
+    owner: "SOC"
+    source:
+      connector: file
+      path: siem-wazuh.json
+
+  - id: srv-web01
+    name: "Serveur Linux web01"
+    type: linux_server
+    criticality: high
+    owner: "Équipe systèmes"
+    data_classes: [personal, health]
+    tags: [dmz]
+    source:
+      connector: file
+      path: srv-web01.json
+
+  - id: srv-dc01
+    name: "Serveur Windows dc01"
+    type: windows_server
+    criticality: critical
+    owner: "Équipe systèmes"
+    data_classes: [personal]
+    source:
+      connector: file
+      path: srv-dc01.json
+
+  - id: db-patients
+    name: "Base PostgreSQL dossiers patients"
+    type: database
+    criticality: critical
+    owner: "DPO / Équipe données"
+    data_classes: [personal, health]
+    source:
+      connector: file
+      path: db-patients.json
+
+  - id: cloud-backup
+    name: "Compte cloud de sauvegarde"
+    type: cloud_account
+    criticality: high
+    owner: "Équipe infrastructure"
+    data_classes: [personal, health]
+    source:
+      connector: file
+      path: cloud-backup.json
+
+  - id: portail-patient
+    name: "Portail patient (fichier d'export)"
+    type: web_application
+    criticality: high
+    owner: "Équipe applicative"
+    data_classes: [personal, health]
+    source:
+      connector: file
+      path: portail-patient.json
+
+  # Exemple de vérification en direct, désactivé par défaut (nécessite Internet).
+  - id: site-vitrine
+    name: "Site vitrine public"
+    type: web_application
+    enabled: false
+    criticality: low
+    data_classes: [public]
+    source:
+      connector: web
+      url: "https://example.com"

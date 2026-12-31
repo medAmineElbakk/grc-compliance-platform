@@ -1,0 +1,110 @@
+# Contrôles applications web (preuve issue du connecteur "web" ou d'un export).
+
+controls:
+  - id: WEB-001
+    title: "Application servie en HTTPS"
+    objective: "Chiffrer les échanges avec les utilisateurs."
+    applies_to: [web_application]
+    check: {path: https, operator: is_true}
+    severity: critical
+    remediation: "Déployer un certificat TLS valide (ex. Let's Encrypt)."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-02"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(e)(1)"]
+
+  - id: WEB-002
+    title: "Redirection HTTP vers HTTPS"
+    objective: "Éviter toute session en clair."
+    applies_to: [web_application]
+    check: {path: http_redirects_to_https, operator: is_true}
+    severity: high
+    remediation: "Rediriger (301) tout le trafic HTTP vers HTTPS."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-02"]
+
+  - id: WEB-003
+    title: "Version TLS 1.2 ou supérieure"
+    objective: "Interdire les protocoles obsolètes."
+    applies_to: [web_application]
+    check: {path: tls.version, operator: in, value: [TLSv1.2, TLSv1.3]}
+    severity: high
+    remediation: "Désactiver SSLv3, TLS 1.0 et TLS 1.1 sur le serveur ou le reverse proxy."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-02"]
+      hipaa: ["164.312(e)(2)(ii)"]
+
+  - id: WEB-004
+    title: "Certificat valide plus de 15 jours"
+    objective: "Éviter une interruption de service ou des alertes navigateur."
+    applies_to: [web_application]
+    check: {path: tls.certificate_days_remaining, operator: gte, value: 15}
+    severity: medium
+    remediation: "Renouveler le certificat ; automatiser le renouvellement."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-02"]
+
+  - id: WEB-005
+    title: "En-tête HSTS présent"
+    objective: "Forcer les navigateurs à utiliser HTTPS."
+    applies_to: [web_application]
+    check: {path: headers.strict_transport_security, operator: is_true}
+    severity: medium
+    remediation: "Ajouter Strict-Transport-Security: max-age=31536000; includeSubDomains."
+    references:
+      iso27001: ["A.8.26"]
+      nist_csf: ["PR.DS-02"]
+
+  - id: WEB-006
+    title: "Politique de sécurité du contenu (CSP)"
+    objective: "Réduire l'impact des attaques XSS."
+    applies_to: [web_application]
+    check: {path: headers.content_security_policy, operator: is_true}
+    severity: medium
+    remediation: "Définir un en-tête Content-Security-Policy adapté à l'application."
+    references:
+      iso27001: ["A.8.26"]
+      nist_csf: ["PR.PS-01"]
+
+  - id: WEB-007
+    title: "En-têtes anti-clickjacking et anti-sniffing"
+    objective: "Durcir le comportement du navigateur."
+    applies_to: [web_application]
+    check:
+      all:
+        - {path: headers.x_content_type_options, operator: is_true}
+        - {path: headers.x_frame_options, operator: is_true}
+    severity: low
+    remediation: "Ajouter X-Content-Type-Options: nosniff et X-Frame-Options: DENY (ou CSP frame-ancestors)."
+    references:
+      iso27001: ["A.8.26"]
+      nist_csf: ["PR.PS-01"]
+
+  - id: WEB-008
+    title: "Version du serveur non divulguée"
+    objective: "Ne pas faciliter la reconnaissance par un attaquant."
+    applies_to: [web_application]
+    check: {path: server_banner_disclosed, operator: is_false}
+    severity: low
+    remediation: "Masquer la version (server_tokens off, ServerTokens Prod)."
+    references:
+      iso27001: ["A.8.9"]
+      nist_csf: ["PR.PS-01"]
+
+  - id: WEB-009
+    title: "Cookies avec attributs Secure et HttpOnly"
+    objective: "Protéger les cookies de session contre le vol."
+    applies_to: [web_application]
+    check:
+      all:
+        - {path: cookies.all_secure, operator: is_true}
+        - {path: cookies.all_httponly, operator: is_true}
+    severity: medium
+    remediation: "Positionner Secure, HttpOnly et SameSite sur les cookies de session."
+    references:
+      iso27001: ["A.8.26"]
+      nist_csf: ["PR.DS-02"]

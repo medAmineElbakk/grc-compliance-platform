@@ -1,0 +1,86 @@
+# Contrôles comptes cloud (indépendants du fournisseur ; preuve normalisée).
+
+controls:
+  - id: CLD-001
+    title: "MFA sur le compte racine"
+    objective: "Protéger le compte disposant de tous les droits."
+    applies_to: [cloud_account]
+    check: {path: root.mfa_enabled, operator: is_true}
+    severity: critical
+    remediation: "Activer une MFA matérielle sur le compte racine."
+    references:
+      iso27001: ["A.8.5", "A.8.2"]
+      nist_csf: ["PR.AA-03"]
+      hipaa: ["164.312(d)"]
+
+  - id: CLD-002
+    title: "Aucune clé d'accès sur le compte racine"
+    objective: "Éviter un identifiant programmatique tout-puissant."
+    applies_to: [cloud_account]
+    check: {path: root.access_keys, operator: eq, value: 0}
+    severity: critical
+    remediation: "Supprimer les clés d'accès du compte racine ; utiliser des rôles IAM."
+    references:
+      iso27001: ["A.8.2"]
+      nist_csf: ["PR.AA-05"]
+
+  - id: CLD-003
+    title: "MFA pour tous les utilisateurs IAM"
+    objective: "Réduire le risque de compromission des comptes."
+    applies_to: [cloud_account]
+    check: {path: iam.users_without_mfa, operator: eq, value: 0}
+    severity: high
+    remediation: "Imposer la MFA (politique conditionnelle / SCP)."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+      hipaa: ["164.312(d)"]
+
+  - id: CLD-004
+    title: "Aucun stockage objet public"
+    objective: "Éviter la fuite de données par un bucket ouvert."
+    applies_to: [cloud_account]
+    check: {path: storage.public_buckets, operator: eq, value: 0}
+    severity: critical
+    remediation: "Activer le blocage de l'accès public au niveau du compte."
+    references:
+      iso27001: ["A.8.12", "A.5.15"]
+      nist_csf: ["PR.DS-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(a)(1)"]
+
+  - id: CLD-005
+    title: "Stockage objet chiffré"
+    objective: "Protéger les données au repos."
+    applies_to: [cloud_account]
+    check: {path: storage.buckets_unencrypted, operator: eq, value: 0}
+    severity: high
+    remediation: "Activer le chiffrement par défaut (SSE-KMS ou équivalent)."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(a)(2)(iv)"]
+
+  - id: CLD-006
+    title: "Journal d'audit du compte activé"
+    objective: "Tracer les actions effectuées sur l'infrastructure cloud."
+    applies_to: [cloud_account]
+    check: {path: logging.audit_trail_enabled, operator: is_true}
+    severity: high
+    remediation: "Activer le journal d'audit (CloudTrail, Activity Log, Cloud Audit Logs) sur toutes les régions."
+    references:
+      iso27001: ["A.8.15"]
+      nist_csf: ["PR.PS-04"]
+      hipaa: ["164.312(b)"]
+
+  - id: CLD-007
+    title: "Clés d'accès renouvelées tous les 90 jours"
+    objective: "Limiter la durée de validité des identifiants."
+    applies_to: [cloud_account]
+    check: {path: iam.access_keys_older_90d, operator: eq, value: 0}
+    severity: medium
+    remediation: "Renouveler les clés anciennes ; privilégier les identifiants temporaires."
+    references:
+      iso27001: ["A.5.17"]
+      nist_csf: ["PR.AA-01"]

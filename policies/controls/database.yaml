@@ -1,0 +1,115 @@
+# Contrôles bases de données.
+
+controls:
+  - id: DB-001
+    title: "Connexions chiffrées (TLS) obligatoires"
+    objective: "Protéger les données en transit vers la base."
+    applies_to: [database]
+    check: {path: tls.enforced, operator: is_true}
+    severity: high
+    remediation: "Activer ssl=on et n'autoriser que des entrées hostssl dans pg_hba.conf."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-02"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(e)(1)", "164.312(e)(2)(ii)"]
+
+  - id: DB-002
+    title: "Chiffrement au repos (données sensibles)"
+    objective: "Protéger les données personnelles ou de santé stockées."
+    applies_to: [database]
+    when:
+      any:
+        - {path: data_classes, operator: contains, value: personal}
+        - {path: data_classes, operator: contains, value: health}
+    check: {path: encryption_at_rest, operator: is_true}
+    severity: high
+    remediation: "Chiffrer le stockage (volume chiffré, TDE ou chiffrement du fournisseur cloud)."
+    references:
+      iso27001: ["A.8.24"]
+      nist_csf: ["PR.DS-01"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(a)(2)(iv)"]
+
+  - id: DB-003
+    title: "Aucune authentification « trust »"
+    objective: "Interdire les connexions sans mot de passe."
+    applies_to: [database]
+    check: {path: authentication.trust_entries, operator: eq, value: 0}
+    severity: critical
+    remediation: "Supprimer les entrées « trust » de pg_hba.conf."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+      hipaa: ["164.312(d)"]
+
+  - id: DB-004
+    title: "Méthode d'authentification robuste"
+    objective: "Éviter le stockage et l'échange de mots de passe faibles (md5)."
+    applies_to: [database]
+    check: {path: authentication.method, operator: in, value: [scram-sha-256, cert, gss, ldap]}
+    severity: medium
+    remediation: "Passer password_encryption et pg_hba.conf à scram-sha-256."
+    references:
+      iso27001: ["A.8.5"]
+      nist_csf: ["PR.AA-03"]
+
+  - id: DB-005
+    title: "Base non exposée publiquement"
+    objective: "Réserver l'accès aux applications autorisées."
+    applies_to: [database]
+    check: {path: public_network_access, operator: is_false}
+    severity: critical
+    remediation: "Restreindre listen_addresses et le filtrage réseau aux serveurs applicatifs."
+    references:
+      iso27001: ["A.8.20", "A.8.22"]
+      nist_csf: ["PR.IR-01"]
+      law_09_08: ["Art. 23"]
+
+  - id: DB-006
+    title: "Sauvegarde réussie dans les dernières 24 h"
+    objective: "Limiter la perte de données en cas d'incident."
+    applies_to: [database]
+    check: {path: backups.last_success_hours, operator: lte, value: 24}
+    severity: high
+    remediation: "Vérifier la tâche de sauvegarde et son alerte d'échec."
+    references:
+      iso27001: ["A.8.13"]
+      nist_csf: ["PR.DS-11"]
+      hipaa: ["164.308(a)(7)(ii)(A)"]
+
+  - id: DB-007
+    title: "Restauration testée depuis moins de 6 mois"
+    objective: "S'assurer que les sauvegardes sont réellement exploitables."
+    applies_to: [database]
+    check: {path: backups.tested_restore_days, operator: lte, value: 180}
+    severity: medium
+    remediation: "Planifier un test de restauration semestriel et en conserver le compte rendu."
+    references:
+      iso27001: ["A.8.13"]
+      nist_csf: ["PR.DS-11"]
+      hipaa: ["164.308(a)(7)(ii)(D)"]
+
+  - id: DB-008
+    title: "Journalisation d'audit activée"
+    objective: "Tracer les accès aux données sensibles."
+    applies_to: [database]
+    check: {path: audit_logging.enabled, operator: is_true}
+    severity: medium
+    remediation: "Activer pgaudit (ou équivalent) et transmettre les journaux au SIEM."
+    references:
+      iso27001: ["A.8.15"]
+      nist_csf: ["PR.PS-04"]
+      law_09_08: ["Art. 23"]
+      hipaa: ["164.312(b)"]
+
+  - id: DB-009
+    title: "Version du moteur encore supportée"
+    objective: "Bénéficier des correctifs de sécurité."
+    applies_to: [database]
+    check: {path: eol, operator: is_false}
+    severity: high
+    remediation: "Planifier la migration vers une version majeure supportée."
+    references:
+      iso27001: ["A.8.8"]
+      nist_csf: ["PR.PS-02"]

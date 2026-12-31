@@ -18,3 +18,5 @@ venv/
 # Fichiers de base de données
 *.db
 *.sqlite3
+# Tests
+.pytest_cache/

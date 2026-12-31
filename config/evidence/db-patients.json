@@ -1,0 +1,13 @@
+{
+  "_meta": {"collector": "requêtes SQL en lecture seule (rôle pg_read_all_settings)", "collected_at": "2026-12-14T09:25:00Z", "lab": true},
+  "engine": "PostgreSQL",
+  "version": "16.4",
+  "eol": false,
+  "tls": {"enforced": false},
+  "encryption_at_rest": true,
+  "authentication": {"method": "scram-sha-256", "trust_entries": 0},
+  "public_network_access": false,
+  "backups": {"enabled": true, "last_success_hours": 20, "tested_restore_days": 240},
+  "audit_logging": {"enabled": false},
+  "superusers_count": 2
+}

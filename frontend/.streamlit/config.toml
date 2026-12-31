@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#0b6572"
+backgroundColor = "#eaf1f2"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14323b"
+borderColor = "#c9d8db"
+baseRadius = "8px"
+# Police lisible chargée depuis Google Fonts ; sans Internet, police système.
+font = "'Atkinson Hyperlegible Next':https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap, sans-serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true

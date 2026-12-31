@@ -1,0 +1,40 @@
+# Référentiels pris en charge.
+#
+# applies_to_data_classes : le référentiel n'est retenu pour un actif que si
+# celui-ci traite au moins une de ces catégories de données. Absent = tout actif.
+#
+# Les correspondances des contrôles sont INDICATIVES : elles aident à
+# l'analyse d'écarts mais ne valent pas certification ni avis juridique.
+
+frameworks:
+  iso27001:
+    name: "ISO/IEC 27001:2022 (Annexe A)"
+    kind: controls
+
+  iso27005:
+    name: "ISO/IEC 27005:2022"
+    kind: risk_method
+    description: >
+      Méthode de gestion des risques : utilisée par le registre des risques
+      (vraisemblance x impact), pas par des correspondances de contrôles.
+
+  nist_csf:
+    name: "NIST Cybersecurity Framework 2.0"
+    kind: controls
+
+  law_09_08:
+    name: "Loi marocaine 09-08 (protection des données personnelles)"
+    kind: controls
+    applies_to_data_classes: [personal, health]
+
+  law_05_20:
+    name: "Loi marocaine 05-20 (cybersécurité)"
+    kind: controls
+    description: >
+      Concerne surtout les administrations, infrastructures d'importance vitale
+      et opérateurs. A retenir seulement si l'organisation est dans le périmètre.
+
+  hipaa:
+    name: "HIPAA Security Rule (45 CFR 164)"
+    kind: controls
+    applies_to_data_classes: [health]

@@ -1,0 +1,16 @@
+{
+  "_meta": {"collector": "Collect-ADEvidence.ps1", "collected_at": "2026-12-14T09:00:00Z", "lab": true},
+  "domain": "corp.lab",
+  "password_policy": {
+    "min_length": 8,
+    "complexity_enabled": true,
+    "max_age_days": 90,
+    "history_count": 24,
+    "lockout_threshold": 0,
+    "lockout_duration_minutes": 15
+  },
+  "privileged_groups": {"domain_admins_count": 7, "enterprise_admins_count": 1, "schema_admins_count": 0},
+  "accounts": {"enabled_total": 214, "inactive_enabled_90d": 14, "password_never_expires": 5, "privileged_without_mfa": 2},
+  "krbtgt_password_age_days": 412,
+  "guest_account_enabled": false
+}
