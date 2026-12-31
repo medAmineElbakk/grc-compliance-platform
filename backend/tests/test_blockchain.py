@@ -134,7 +134,9 @@ def test_party_service_requires_its_code(chaine):
     assert sans_code.get("/rapports/1", headers={"X-Code": ""}).status_code == 401
 
 
-def test_first_start_creates_separate_keys_once(tmp_path):
+def test_first_start_creates_separate_keys_once(tmp_path, monkeypatch):
+    # Changer de propriétaire demande root : vrai dans le conteneur, pas en CI.
+    monkeypatch.setattr("os.chown", lambda *a: None, raising=False)
     hotes = {p: f"10.0.0.{i}" for i, p in enumerate(PARTIES, 1)}
     assert preparer(tmp_path, hotes) is True
     cles = {(tmp_path / p / "signature.key").read_text() for p in PARTIES}
